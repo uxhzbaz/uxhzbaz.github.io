@@ -61,14 +61,14 @@ jobs:
       - name: Build privileged + unprivileged release
         if: steps.check.outputs.changed == 'true'
         working-directory: OpenEUICC
-        run: ./gradlew --no-daemon :app:assembleReleaseMagiskModuleDir :app-unpriv:assembleRelease
+        run: ./gradlew --no-daemon :app:assembleDebugMagiskModuleDir :app-unpriv:assembleRelease
 
       - name: Read version from module.prop
         if: steps.check.outputs.changed == 'true'
         id: ver
         working-directory: OpenEUICC
         run: |
-          PROP="app/build/magisk/release/module.prop"
+          PROP="app/build/magisk/debug/module.prop"
           VERSION=$(grep '^version=' "$PROP" | cut -d= -f2)
           VERSIONCODE=$(grep '^versionCode=' "$PROP" | cut -d= -f2)
           echo "version=$VERSION" >> $GITHUB_OUTPUT
@@ -78,14 +78,14 @@ jobs:
         if: steps.check.outputs.changed == 'true'
         working-directory: OpenEUICC
         run: |
-          PROP="app/build/magisk/release/module.prop"
+          PROP="app/build/magisk/debug/module.prop"
           grep -v '^updateJson=' "$PROP" > module.prop.tmp
           echo "updateJson=https://raw.githubusercontent.com/uxhzbaz/uxhzbaz.github.io/main/openeuicc.json" >> module.prop.tmp
           mv module.prop.tmp "$PROP"
 
       - name: Repack Magisk module with max compression
         if: steps.check.outputs.changed == 'true'
-        working-directory: OpenEUICC/app/build/magisk/release
+        working-directory: OpenEUICC/app/build/magisk/debug
         run: |
           zip -r -9 -X "../../../../../OpenEUICC-Magisk_module-${{ steps.ver.outputs.version }}-priv.${{ steps.ver.outputs.versionCode }}.zip" .
 
