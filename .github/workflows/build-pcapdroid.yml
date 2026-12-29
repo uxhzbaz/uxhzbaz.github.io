@@ -1,0 +1,33 @@
+name: Build PCAPdroid v2.0.5
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout upstream v2.0.5
+        uses: actions/checkout@v4
+        with:
+          repository: emanuele-f/PCAPdroid
+          ref: v2.0.5
+          submodules: recursive
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+
+      - name: Use debug signing for release
+        run: sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug/' app/build.gradle && grep -n 'signingConfig' app/build.gradle
+
+      - name: Build release APK
+        run: chmod +x gradlew && ./gradlew assembleStandardRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PCAPdroid-v2.0.5
+          path: app/build/outputs/apk/standard/release/*.apk
