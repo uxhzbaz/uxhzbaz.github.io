@@ -84,3 +84,40 @@ jobs:
           name: susfs_insmod
           path: out/susfs_insmod
           if-no-files-found: error
+
+  ksu-susfs:
+    name: ksu_susfs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout susfs4ksu tool source
+        run: |
+          set -e
+          git clone --filter=blob:none --no-checkout https://gitlab.com/simonpunk/susfs4ksu.git susfs4ksu
+          cd susfs4ksu
+          git checkout 90bb1e355dce7658cdf45f5a4b3ee063458bba06 -- ksu_susfs
+          ls -R ksu_susfs
+
+      - name: Set up Android NDK r26b
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r26b
+          add-to-path: true
+
+      - name: Build ksu_susfs
+        run: |
+          set -e
+          cd susfs4ksu/ksu_susfs
+          "${{ steps.setup-ndk.outputs.ndk-path }}/ndk-build" -j"$(nproc)"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp libs/arm64-v8a/ksu_susfs "$GITHUB_WORKSPACE/out/ksu_susfs"
+          file "$GITHUB_WORKSPACE/out/ksu_susfs"
+          sha256sum "$GITHUB_WORKSPACE/out/ksu_susfs"
+
+      - name: Upload ksu_susfs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ksu_susfs
+          path: out/ksu_susfs
+          if-no-files-found: error
